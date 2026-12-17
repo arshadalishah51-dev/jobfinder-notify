@@ -4,49 +4,70 @@ const XLSX = require('xlsx');
 const NTFY = 'https://ntfy.sh';
 
 /* ============================================================
-   LOAD COMPANIES FROM EXCEL
-   Column B = Company name
-   Column F = Careers / recruitment link
+   LOAD COMPANIES FROM BOTH FILES
+   1. companies.xlsx  (Column B = Company, Column F = Careers URL)
+   2. companies.csv   (Column 2 = Company, Column 6 = Careers URL)
    ============================================================ */
 function loadCompanies() {
-  const file = ['companies.xlsx', 'companies.xls'].find(f => fs.existsSync(f));
-  if (!file) return [];
-
-  const wb = XLSX.readFile(file);
-  const sheet = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-
-  let nameCol = 1; // Column B
-  let urlCol = 5;  // Column F
-
   const list = [];
+  const seenUrls = new Set();
 
-  for (let r = 0; r < rows.length; r++) {
-    const row = rows[r];
-    if (!Array.isArray(row)) continue;
-
-    if (r === 0) {
-      row.forEach((cell, i) => {
-        const h = String(cell || '').toLowerCase();
-        if (h.includes('company')) nameCol = i;
-        if (h.includes('career')) urlCol = i;
-      });
-      continue;
-    }
-
-    const name = String(row[nameCol] || '').trim();
-    const url = String(row[urlCol] || '').trim();
-
-    if (!name || !url || !/^https?:\/\//i.test(url)) continue;
-
+  function add(name, url) {
+    name = String(name || '').trim();
+    url = String(url || '').trim();
+    if (!name || !url || !/^https?:\/\//i.test(url)) return;
+    const key = url.toLowerCase();
+    if (seenUrls.has(key)) return;
+    seenUrls.add(key);
     list.push({ name, url });
+  }
+
+  // 1) Read Excel file
+  const excelFile = ['companies.xlsx', 'companies.xls'].find(f => fs.existsSync(f));
+  if (excelFile) {
+    const wb = XLSX.readFile(excelFile);
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+    let nameCol = 1; // Column B
+    let urlCol = 5;  // Column F
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (!Array.isArray(row)) continue;
+
+      if (r === 0) {
+        row.forEach((cell, i) => {
+          const h = String(cell || '').toLowerCase();
+          if (h.includes('company')) nameCol = i;
+          if (h.includes('career')) urlCol = i;
+        });
+        continue;
+      }
+
+      add(row[nameCol], row[urlCol]);
+    }
+  }
+
+  // 2) Read CSV file
+  if (fs.existsSync('companies.csv')) {
+    const lines = fs.readFileSync('companies.csv', 'utf8').split(/\r?\n/);
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+
+      const parts = line.split(',');
+      const name = parts[1]; // Column 2 = Company
+      const url = parts[5];  // Column 6 = Careers link
+      add(name, url);
+    }
   }
 
   return list;
 }
 
 /* ============================================================
-   ROLE FILTER — ONLY THESE 5 TYPES
+   ROLE FILTER — ONLY THESE 5 TARGET ROLES
    1. Rolling mill operations
    2. Process engineer
    3. Roll shop engineer
@@ -63,7 +84,6 @@ function normalize(s) {
 function matchesTargetRole(title, url) {
   const text = normalize(title + ' ' + url);
 
-  // Hard exclusions — clearly unrelated roles
   const exclude = [
     'software', 'developer', 'programmer', 'data engineer', 'data scientist',
     'network', 'cloud', 'devops', 'cyber', 'security', 'web ', 'app ',
@@ -74,43 +94,41 @@ function matchesTargetRole(title, url) {
   ];
   if (exclude.some(w => text.includes(w))) return false;
 
-  // 1. ROLL SHOP ENGINEER / ROLL GRINDING
+  // 1. Roll shop engineer / grinding
   if (/(roll shop|rollshop|roll grinding|roll grinder|roll maintenance|rolls maintenance|rolls shop)/.test(text)) {
     if (/\b(engineer|technician|technologist|supervisor|manager|operator|specialist|lead|planner|mechanic|grinder|cnc|machinist|incharge|in charge|head)\b/.test(text)) {
       return true;
     }
   }
 
-  // 2. ROLLING MILL OPERATIONS / OPERATORS / ENGINEERS
+  // 2. Rolling mill operations / operators / engineers
   if (/\b(rolling mill|rolling mills|hot rolling|cold rolling|roll mill|strip mill|plate mill|rebar rolling|wire rod|section rolling|mill operator|mill operations?|mill engineer|mill supervisor|mill manager|rolling operator|rolling operations|rolling engineer|rolling process)\b/.test(text)) {
     if (/\b(operation|operations|operator|engineer|supervisor|manager|technician|lead|shift|process|production|quality|qc|qa|maintenance)\b/.test(text)) {
       return true;
     }
   }
 
-  // 3. PROCESS ENGINEER
+  // 3. Process engineer
   if (/\b(process engineer|process engineering|prozessingenieur|ingénieur procédés?|ingenieur procede)\b/.test(text)) {
     return true;
   }
 
-  // 4. ROLLING MILL QC / QUALITY ENGINEER
+  // 4. Rolling mill QC / Quality engineer
   if (/\b(qc|quality control|quality assurance|qa engineer|quality engineer|inspector|metallurgist|metallurgy)\b/.test(text)) {
     if (/\b(rolling|rolled|roll|mill|strip|coil|alumin|steel|metal|process|plant|production|hot|cold)\b/.test(text)) {
       return true;
     }
   }
 
-  // 5. PRODUCTION ENGINEER (NEW)
+  // 5. Production engineer
   if (/\b(production engineer|production engineering|manufacturing engineer|plant engineer|produktionsingenieur|ingénieur production|ingenieur production)\b/.test(text)) {
     return true;
   }
-
-  // Also match "Production" + "Engineer" when separated in title/URL
   if (/\bproduction\b/.test(text) && /\bengineer(ing)?\b/.test(text)) {
     return true;
   }
 
-  // German / French basic equivalents
+  // German / French equivalents
   if (/\b(walzwerk|walzstrasse|walzstraße|walzen|prozessingenieur|qualitätsingenieur|qualitatsingenieur|walzwerkstechnik)\b/.test(text)) return true;
   if (/\b(laminoir|laminage|ingenieur procede|ingenieur procedes|qualite|controle qualite)\b/.test(text)) return true;
 
@@ -118,11 +136,11 @@ function matchesTargetRole(title, url) {
 }
 
 /* ============================================================
-   FETCH + EXTRACT LINKS
+   FETCH PAGE + EXTRACT JOB LINKS
    ============================================================ */
 async function fetchPage(url) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), 8000);
 
   try {
     const res = await fetch(url, {
@@ -159,7 +177,6 @@ function extractJobLinks(html, baseUrl) {
     } catch {
       continue;
     }
-
     if (!/^https?:\/\//i.test(fullUrl)) continue;
 
     links.push({ title: text, url: fullUrl });
@@ -176,7 +193,7 @@ async function main() {
   if (!topic) throw new Error('Missing NTFY_TOPIC secret');
 
   const companies = loadCompanies();
-  console.log('Loaded companies: ' + companies.length);
+  console.log('Total companies loaded: ' + companies.length);
   if (!companies.length) return;
 
   let seen = new Set();
@@ -187,26 +204,30 @@ async function main() {
   } catch {}
 
   const newJobs = [];
+  const CONCURRENCY = 10; // Check 10 websites at once (fast)
 
-  for (const company of companies) {
-    console.log('Checking ' + company.name + ' ...');
-    const html = await fetchPage(company.url);
-    if (!html) continue;
+  for (let i = 0; i < companies.length; i += CONCURRENCY) {
+    const batch = companies.slice(i, i + CONCURRENCY);
 
-    const found = extractJobLinks(html, company.url);
+    await Promise.all(batch.map(async (company) => {
+      console.log('Checking ' + company.name + ' ...');
+      const html = await fetchPage(company.url);
+      if (!html) return;
 
-    for (const job of found) {
-      if (!seen.has(job.url)) {
-        seen.add(job.url);
-        newJobs.push({ company: company.name, ...job });
+      const found = extractJobLinks(html, company.url);
+      for (const job of found) {
+        if (!seen.has(job.url)) {
+          seen.add(job.url);
+          newJobs.push({ company: company.name, ...job });
+        }
       }
-    }
+    }));
   }
 
-  console.log('New matching job links: ' + newJobs.length);
+  console.log('New matching jobs found: ' + newJobs.length);
 
   if (!newJobs.length) {
-    console.log('No new matching jobs found.');
+    console.log('No new matching jobs found right now.');
     fs.writeFileSync('notified.json', JSON.stringify({ seenUrls: [...seen] }, null, 2));
     return;
   }
