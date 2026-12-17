@@ -3,6 +3,11 @@ const XLSX = require('xlsx');
 
 const NTFY = 'https://ntfy.sh';
 
+/* ============================================================
+   LOAD COMPANIES FROM EXCEL
+   Column B = Company name
+   Column F = Careers / recruitment link
+   ============================================================ */
 function loadCompanies() {
   const file = ['companies.xlsx', 'companies.xls'].find(f => fs.existsSync(f));
   if (!file) return [];
@@ -11,9 +16,8 @@ function loadCompanies() {
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-  let nameCol = 1; // Column B: Company
-  let urlCol = 5;  // Column F: Careers link
-  let kwCol = 6;   // Column G: Relevant job keywords
+  let nameCol = 1; // Column B
+  let urlCol = 5;  // Column F
 
   const list = [];
 
@@ -26,29 +30,100 @@ function loadCompanies() {
         const h = String(cell || '').toLowerCase();
         if (h.includes('company')) nameCol = i;
         if (h.includes('career')) urlCol = i;
-        if (h.includes('keyword')) kwCol = i;
       });
       continue;
     }
 
     const name = String(row[nameCol] || '').trim();
     const url = String(row[urlCol] || '').trim();
-    const kwRaw = String(row[kwCol] || '').trim();
+
     if (!name || !url || !/^https?:\/\//i.test(url)) continue;
 
-    const keywords = kwRaw
-      .split(/[;,]/)
-      .map(s => s.trim().toLowerCase())
-      .filter(Boolean);
-
-    list.push({ name, url, keywords });
+    list.push({ name, url });
   }
+
   return list;
 }
 
+/* ============================================================
+   ROLE FILTER — ONLY THESE 5 TYPES
+   1. Rolling mill operations
+   2. Process engineer
+   3. Roll shop engineer
+   4. Rolling mill QC engineer
+   5. Production engineer
+   ============================================================ */
+function normalize(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9äöüßéèêàçñ]+/gi, ' ')
+    .trim();
+}
+
+function matchesTargetRole(title, url) {
+  const text = normalize(title + ' ' + url);
+
+  // Hard exclusions — clearly unrelated roles
+  const exclude = [
+    'software', 'developer', 'programmer', 'data engineer', 'data scientist',
+    'network', 'cloud', 'devops', 'cyber', 'security', 'web ', 'app ',
+    'sales', 'marketing', 'finance', 'accounting', 'human resources', ' hr ',
+    'legal', 'recruiter', 'talent', 'administrative', 'assistant',
+    'customer service', 'supply chain', 'logistics', 'procurement', 'purchasing',
+    'electrician', 'electrical engineer', 'civil engineer', 'chemical engineer'
+  ];
+  if (exclude.some(w => text.includes(w))) return false;
+
+  // 1. ROLL SHOP ENGINEER / ROLL GRINDING
+  if (/(roll shop|rollshop|roll grinding|roll grinder|roll maintenance|rolls maintenance|rolls shop)/.test(text)) {
+    if (/\b(engineer|technician|technologist|supervisor|manager|operator|specialist|lead|planner|mechanic|grinder|cnc|machinist|incharge|in charge|head)\b/.test(text)) {
+      return true;
+    }
+  }
+
+  // 2. ROLLING MILL OPERATIONS / OPERATORS / ENGINEERS
+  if (/\b(rolling mill|rolling mills|hot rolling|cold rolling|roll mill|strip mill|plate mill|rebar rolling|wire rod|section rolling|mill operator|mill operations?|mill engineer|mill supervisor|mill manager|rolling operator|rolling operations|rolling engineer|rolling process)\b/.test(text)) {
+    if (/\b(operation|operations|operator|engineer|supervisor|manager|technician|lead|shift|process|production|quality|qc|qa|maintenance)\b/.test(text)) {
+      return true;
+    }
+  }
+
+  // 3. PROCESS ENGINEER
+  if (/\b(process engineer|process engineering|prozessingenieur|ingénieur procédés?|ingenieur procede)\b/.test(text)) {
+    return true;
+  }
+
+  // 4. ROLLING MILL QC / QUALITY ENGINEER
+  if (/\b(qc|quality control|quality assurance|qa engineer|quality engineer|inspector|metallurgist|metallurgy)\b/.test(text)) {
+    if (/\b(rolling|rolled|roll|mill|strip|coil|alumin|steel|metal|process|plant|production|hot|cold)\b/.test(text)) {
+      return true;
+    }
+  }
+
+  // 5. PRODUCTION ENGINEER (NEW)
+  if (/\b(production engineer|production engineering|manufacturing engineer|plant engineer|produktionsingenieur|ingénieur production|ingenieur production)\b/.test(text)) {
+    return true;
+  }
+
+  // Also match "Production" + "Engineer" when separated in title/URL
+  if (/\bproduction\b/.test(text) && /\bengineer(ing)?\b/.test(text)) {
+    return true;
+  }
+
+  // German / French basic equivalents
+  if (/\b(walzwerk|walzstrasse|walzstraße|walzen|prozessingenieur|qualitätsingenieur|qualitatsingenieur|walzwerkstechnik)\b/.test(text)) return true;
+  if (/\b(laminoir|laminage|ingenieur procede|ingenieur procedes|qualite|controle qualite)\b/.test(text)) return true;
+
+  return false;
+}
+
+/* ============================================================
+   FETCH + EXTRACT LINKS
+   ============================================================ */
 async function fetchPage(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
+
   try {
     const res = await fetch(url, {
       signal: controller.signal,
@@ -66,41 +141,50 @@ async function fetchPage(url) {
   }
 }
 
-function extractJobLinks(html, baseUrl, keywords) {
+function extractJobLinks(html, baseUrl) {
   const links = [];
   const regex = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
 
-  const jobWords = ['job', 'career', 'vacanc', 'position', 'opening', 'requisition', 'apply', 'stellen', 'karriere', 'emploi'];
-
   while ((m = regex.exec(html)) !== null) {
     const href = m[1].trim();
     const text = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const combined = (href + ' ' + text).toLowerCase();
 
-    const isJobLink = jobWords.some(w => combined.includes(w)) &&
-                      keywords.some(k => combined.includes(k));
+    if (text.length < 4 || text.length > 160) continue;
+    if (!matchesTargetRole(text, href)) continue;
 
-    if (isJobLink && text.length > 3 && text.length < 160) {
-      let fullUrl;
-      try { fullUrl = new URL(href, baseUrl).href; } catch { continue; }
-      if (!/^https?:\/\//i.test(fullUrl)) continue;
-      links.push({ title: text, url: fullUrl });
+    let fullUrl;
+    try {
+      fullUrl = new URL(href, baseUrl).href;
+    } catch {
+      continue;
     }
+
+    if (!/^https?:\/\//i.test(fullUrl)) continue;
+
+    links.push({ title: text, url: fullUrl });
   }
+
   return links;
 }
 
+/* ============================================================
+   MAIN
+   ============================================================ */
 async function main() {
   const topic = process.env.NTFY_TOPIC;
   if (!topic) throw new Error('Missing NTFY_TOPIC secret');
 
   const companies = loadCompanies();
   console.log('Loaded companies: ' + companies.length);
+  if (!companies.length) return;
 
-  let state = { seenUrls: [] };
-  try { state = JSON.parse(fs.readFileSync('notified.json', 'utf8')); } catch {}
-  const seen = new Set(state.seenUrls || []);
+  let seen = new Set();
+  try {
+    const raw = JSON.parse(fs.readFileSync('notified.json', 'utf8'));
+    if (Array.isArray(raw)) raw.forEach(u => seen.add(String(u)));
+    else if (raw && Array.isArray(raw.seenUrls)) raw.seenUrls.forEach(u => seen.add(String(u)));
+  } catch {}
 
   const newJobs = [];
 
@@ -109,7 +193,8 @@ async function main() {
     const html = await fetchPage(company.url);
     if (!html) continue;
 
-    const found = extractJobLinks(html, company.url, company.keywords.length ? company.keywords : ['engineer', 'rolling', 'process', 'production']);
+    const found = extractJobLinks(html, company.url);
+
     for (const job of found) {
       if (!seen.has(job.url)) {
         seen.add(job.url);
@@ -121,14 +206,14 @@ async function main() {
   console.log('New matching job links: ' + newJobs.length);
 
   if (!newJobs.length) {
-    console.log('No new jobs found on careers pages.');
+    console.log('No new matching jobs found.');
     fs.writeFileSync('notified.json', JSON.stringify({ seenUrls: [...seen] }, null, 2));
     return;
   }
 
   const title = newJobs.length === 1
     ? 'New job: ' + newJobs[0].title + ' (' + newJobs[0].company + ')'
-    : newJobs.length + ' new jobs from your companies';
+    : newJobs.length + ' new target jobs found';
 
   const body = newJobs.slice(0, 5)
     .map(j => j.company + '\n' + j.title + '\n' + j.url)
@@ -148,4 +233,7 @@ async function main() {
   console.log('Sent notification for ' + newJobs.length + ' job(s).');
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => {
+  console.error(e);
+  process.exit(1);
+});
