@@ -1,24 +1,70 @@
 const fs = require('fs');
 const NTFY = 'https://ntfy.sh';
 
-// 163 Companies built-in (no Excel needed)
+// Merged master list (Old 163 + New confirmed companies from 400_Metal_Rolling_and_Industry_Targets.xlsx)
 const COMPANIES = [
-  ["Novelis","https://novelis.com/careers/"],
-  ["Constellium","https://www.constellium.com/careers"],
-  ["UACJ","https://www.uacj.co.jp/english/recruit/"],
-  ["AMAG Austria Metall","https://www.amag.at/karriere/"],
-  ["Hydro Aluminium","https://www.hydro.com/en/careers/"],
-  ["Gränges","https://www.granges.com/career/"],
-  ["ElvalHalcor","https://www.elval.com/"],
+  // --- New confirmed companies from your 400-list ---
+  ["Hadeed","https://hadeed.com.sa/"],
+  ["Al Rajhi Steel","https://www.rajhisteel.com/"],
+  ["Al Ittefaq Steel (ISPC)","https://www.ispc.com.sa/"],
+  ["United Gulf Steel (UGS)","https://www.ugs.com.sa/"],
+  ["Ma'aden Aluminium Rolling","https://www.maaden.com.sa/"],
+  ["Saudi SULB","https://www.sulb.com/"],
+  ["Foulath / SULB Bahrain","https://www.foulath.com/"],
+  ["EMSTEEL / Emirates Steel Arkan","https://www.emsteel.com/"],
+  ["Qatar Steel","https://www.qatarsteel.com.qa/"],
+  ["Conares","https://www.conares.com/"],
+  ["Al Ghurair Iron & Steel (AGIS)","https://www.agis.ae/"],
+  ["Gulf Extrusions","https://www.gulfex.com/"],
+  ["EGA / EMAL","https://www.ega.ae/"],
+  ["QSTEEL / Al Qataria","https://www.qsteel.com.qa/"],
+  ["Qatalum","https://www.qatalum.com/"],
+  ["Jindal Shadeed","https://www.jindalshadeed.com/"],
+  ["OARC Oman Aluminium Rolling","https://www.oman-arc.com/"],
+  ["Sohar Aluminium","https://www.sohar-aluminium.com/"],
   ["GARMCO","https://www.garmco.com/"],
-  ["Oman Aluminium Rolling (OARC)","https://www.oarc.om/"],
-  ["Hulamin","https://www.hulamin.com/"],
-  ["Ma'aden Aluminium","https://www.maaden.com.sa/"],
-  ["Emirates Global Aluminium","https://www.ega.ae/en/careers"],
-  ["Aludium","https://www.aludium.com/"],
-  ["RUSAL","https://rusal.ru/en/career/"],
-  ["Kobe Steel","https://www.kobelco.co.jp/english/careers/"],
-  ["Aluminium Duffel","https://www.aluminiumduffel.com/"],
+  ["ALBA","https://www.albasmelter.com/"],
+  ["Kuwait Steel","https://www.kwtsteel.com/"],
+  ["Tosyali Algérie","https://tosyali-algerie.com/"],
+  ["Algerian Qatari Steel (AQS)","https://www.aqs.dz/"],
+  ["Özmert Algérie","https://www.ozmertalgeria.com/"],
+  ["Sider El Hadjar / Ferphos","https://www.ferphos.dz/"],
+  ["Southern Steel Berhad","https://www.southsteel.com/"],
+  ["Ann Joo Steel","https://www.annjoo.com.my/"],
+  ["Malaysia Steel Works (MASTEEL)","https://www.masteel.com.my/"],
+  ["Amsteel / Lion Industries","https://www.lionind.com.my/"],
+  ["Alliance Steel","https://www.alliancesteel.com.my/"],
+  ["CSC Steel Malaysia","https://www.cscmalaysia.com/"],
+  ["ALCOM Malaysia","https://www.alcom.com.my/"],
+  ["Press Metal","https://www.pressmetal.com/"],
+  ["Sonasid","https://www.sonasid.ma/"],
+  ["Maghreb Steel","https://www.maghrebsteel.ma/"],
+  ["Riva Industries Morocco","https://rivaindustries.ma/"],
+  ["Hydro Aluminium","https://www.hydro.com/"],
+  ["Norsk Stål","https://www.norsk-staal.no/"],
+  ["Alcoa Norway","https://www.alcoa.com/global/en/careers"],
+  ["Rana Gruber","https://www.ranagruber.no/"],
+  ["Celsa Nordic","https://www.celsagroup.com/"],
+  ["Outokumpu Norway","https://www.outokumpu.com/careers"],
+  ["Norsk Titanium","https://www.norsktitanium.com/"],
+  ["Raufoss Aluminium","https://www.raufossaluminium.com/"],
+  ["Sapa / Hydro Extrusions","https://www.hydro.com/en/careers/"],
+  ["Astrup AS","https://www.astrup.no/"],
+  ["Aker Solutions","https://www.akersolutions.com/careers/"],
+  ["Metallco","https://www.metallco.no/"],
+  ["Zamil Steel","https://www.zamilsteel.com/"],
+  ["Alfanar Steel","https://www.alfanar.com/"],
+  ["Al Yamamah Steel","https://www.alyamamahsteel.com/"],
+  ["Al Jazeera Steel Products","https://www.jazeerasteel.com/"],
+  ["Dana Steel","https://www.danasteel.com/"],
+  ["Emirates Rebar","https://www.emiratesrebar.com/"],
+  ["Perwaja Steel","https://www.perwaja.com.my/"],
+  ["Leader Steel","https://www.leadersteel.com.my/"],
+  ["Hiap Teck Venture","https://www.hiapteck.com/"],
+  ["Yung Kong Galvanising","https://www.yungkong.com.my/"],
+  ["NS BlueScope Malaysia","https://www.bluescope.com/careers/"],
+  ["Kiswire Malaysia","https://www.kiswire.com/"],
+  ["Univers Acier","https://www.universacier.ma/"],
   ["ArcelorMittal","https://corporate.arcelormittal.com/careers"],
   ["Tata Steel","https://www.tatasteel.com/careers/"],
   ["POSCO","https://recruit.posco.com/"],
@@ -32,13 +78,8 @@ const COMPANIES = [
   ["Usiminas","https://www.usiminas.com/"],
   ["Sahaviriya Steel (SSI)","https://www.ssi-steel.com/"],
   ["Aperam","https://www.aperam.com/careers/"],
-  ["Emirates Steel Arkan","https://www.emsteel.com/careers/"],
-  ["Qatar Steel","https://www.qatarsteel.com.qa/"],
-  ["Hadeed","https://www.hadeed.com.sa/"],
-  ["Rajhi Steel","https://www.rajhisteel.com/"],
-  ["Al Yamamah Steel","https://www.alyamamahsteel.com/"],
-  ["Jindal Shadeed","https://www.jindalshadeed.com/"],
-  ["SULB","https://www.sulb.com/"],
+  ["Jindal Shadeed (dup)","https://www.jindalshadeed.com/"],
+  ["SULB (dup)","https://www.sulb.com/"],
   ["Gerdau","https://careers.gerdau.com/"],
   ["CMC","https://www.cmc.com/en/careers"],
   ["CELSA Group","https://www.celsagroup.com/"],
@@ -62,19 +103,13 @@ const COMPANIES = [
   ["Speira GmbH","https://www.speira.com/careers/"],
   ["Alro","https://www.alro.ro/en/careers"],
   ["Assan Alüminyum","https://www.assanaluminyum.com/en/careers"],
-  ["Alcoa Europe","https://www.alcoa.com/global/en/careers"],
   ["Rio Tinto Aluminium","https://www.riotinto.com/en/careers"],
   ["Aluar","https://www.aluar.com.ar/trabaja-con-nosotros"],
   ["Nippon Light Metal","https://www.nikkel.co.jp/english/recruit/"],
   ["Arconic Howmet","https://www.arconic.com/careers"],
   ["Commonwealth Rolled Products","https://www.crp.com.au/careers"],
-  ["Aluminium Bahrain","https://www.albasmelter.com/careers"],
-  ["Sohar Aluminium","https://www.sohar-aluminium.com/careers"],
-  ["Qatalum","https://www.qatalum.qa/careers"],
-  ["Century Aluminum","https://www.centuryaluminum.com/careers"],
   ["Aluminerie Alouette","https://www.alouette.com/en/careers"],
   ["Egyptalum","https://www.egyptalum.com.eg/"],
-  ["Metlen Aluminium Greece","https://www.metlen.com/en/careers"],
   ["Hyundai Steel","https://www.hyundai-steel.com/en/careers"],
   ["Dongkuk Steel","https://www.dongkuk.com/eng/careers"],
   ["Tokyo Steel","https://www.tokyosteel.co.jp/english/careers/"],
@@ -102,13 +137,11 @@ const COMPANIES = [
   ["Třinecké železárny","https://www.trz.cz/en/careers"],
   ["Vítkovice Steel","https://www.vitkovicesteel.com/careers"],
   ["Acerinox Europa","https://www.acerinox.com/en/careers"],
-  ["Outokumpu","https://www.outokumpu.com/careers"],
   ["Columbus Stainless","https://www.columbusstainless.co.za/careers"],
   ["CSN Brazil","https://www.csn.com.br/careers"],
   ["CSP Brazil","https://www.csp.com.br/careers"],
   ["AHMSA","https://www.ahmsa.com/careers"],
   ["CAP Acero","https://www.cap.cl/careers"],
-  ["Sidor","https://www.sidor.com.ve/"],
   ["Stelco","https://www.stelco.com/careers"],
   ["Algoma Steel","https://www.algoma.com/careers"],
   ["Kyoei Steel","https://www.kyoeisteel.co.jp/english/"],
@@ -119,17 +152,14 @@ const COMPANIES = [
   ["SteelAsia","https://steelasia.com/careers"],
   ["InfraBuild","https://www.infrabuild.com/careers"],
   ["Pacific Steel","https://www.pacificsteel.co.nz/careers"],
-  ["ArcelorMittal South Africa","https://www.arcelormittalsa.com/careers"],
   ["Scaw Metals","https://www.scaw.co.za/careers"],
   ["EZZ Steel","https://www.ezzsteel.com/careers"],
   ["Beshay Steel","https://www.beshaysteel.com/careers"],
   ["Suez Steel","https://www.suezsteel.com/careers"],
   ["Egyptian Steel","https://www.egyptiansteel.com/careers"],
   ["El Marakby Steel","https://elmarakbysteel.com/careers"],
-  ["Al Ittefaq Steel","https://www.alittefaqsteel.com/careers"],
+  ["Al Ittefaq Steel (dup)","https://www.alittefaqsteel.com/careers"],
   ["Hamriyah Steel","https://www.hamriyahsteel.com/careers"],
-  ["Conares Steel","https://www.conares.ae/careers"],
-  ["Kuwait Steel","https://www.kuwaitsteel.com.kw/careers"],
   ["Mobarakeh Steel","https://www.msc.ir/en/careers"],
   ["Khouzestan Steel","https://www.ksc.ir/en/careers"],
   ["Isfahan Steel","https://www.esco.ir/en/careers"],
@@ -143,10 +173,7 @@ const COMPANIES = [
   ["İDÇ","https://www.idc.com.tr/en/careers"],
   ["Ekinciler","https://www.ekinciler.com.tr/en/careers"],
   ["Somasteel","https://www.somasteel.ma/careers"],
-  ["Sonasid","https://www.sonasid.ma/careers"],
-  ["Maghreb Steel","https://www.maghrebsteel.ma/careers"],
-  ["Univers Acier","https://www.universacier.ma/"],
-  ["Sider El Hadjar","https://www.sider.dz/careers"],
+  ["Univers Acier (dup)","https://www.universacier.ma/"],
   ["Uzmetkombinat","https://www.uzmetkombinat.uz/careers"],
   ["Baku Steel","https://www.bakusteel.com/careers"],
   ["Mechel","https://www.mechel.com/careers"],
@@ -195,7 +222,7 @@ async function fetchPage(url){
   const ctrl = new AbortController();
   const timer = setTimeout(()=>ctrl.abort(), 8000);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0 Chrome/122.0' } });
+    const res = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 Chrome/122.0' } });
     if (!res.ok) return '';
     return await res.text();
   } catch { return ''; } finally { clearTimeout(timer); }
@@ -218,11 +245,41 @@ function extract(html, base){
   return out;
 }
 
+function findCareerLinks(html, base){
+  const out = [];
+  const re = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  const kw = /(career|jobs?|vacanc|openings?|opportunit|stellen|karriere|emploi|recrutement)/i;
+  while ((m = re.exec(html))) {
+    const href = m[1].trim();
+    const text = m[2].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    if (!kw.test(text + ' ' + href)) continue;
+    if (text.length > 90) continue;
+    try {
+      const full = new URL(href, base).href;
+      if (full.toLowerCase() !== base.toLowerCase() && /^https?:\/\//i.test(full)) {
+        out.push(full);
+      }
+    } catch {}
+  }
+  return [...new Set(out)].slice(0, 2);
+}
+
 async function main(){
   const topic = process.env.NTFY_TOPIC;
   if (!topic) throw new Error('Missing NTFY_TOPIC secret');
 
-  console.log('Checking companies: ' + COMPANIES.length);
+  // Deduplicate by URL
+  const seenUrl = new Set();
+  const unique = [];
+  for (const [name, url] of COMPANIES) {
+    const k = url.toLowerCase();
+    if (seenUrl.has(k)) continue;
+    seenUrl.add(k);
+    unique.push([name, url]);
+  }
+
+  console.log('Checking companies: ' + unique.length);
   let seen = new Set();
   try {
     const raw = JSON.parse(fs.readFileSync('notified.json','utf8'));
@@ -232,12 +289,25 @@ async function main(){
   const foundJobs = [];
   const BATCH = 8;
 
-  for (let i = 0; i < COMPANIES.length; i += BATCH) {
-    const batch = COMPANIES.slice(i, i + BATCH);
+  for (let i = 0; i < unique.length; i += BATCH) {
+    const batch = unique.slice(i, i + BATCH);
     await Promise.all(batch.map(async ([name, url]) => {
-      const html = await fetchPage(url);
+      let html = await fetchPage(url);
       if (!html) return;
-      const jobs = extract(html, url);
+
+      let jobs = extract(html, url);
+
+      // If nothing on homepage, follow up to 2 career links
+      if (!jobs.length) {
+        const subLinks = findCareerLinks(html, url);
+        for (const sub of subLinks) {
+          const subHtml = await fetchPage(sub);
+          if (!subHtml) continue;
+          jobs = jobs.concat(extract(subHtml, sub));
+          if (jobs.length) break;
+        }
+      }
+
       for (const j of jobs) {
         if (!seen.has(j.url)) {
           seen.add(j.url);
@@ -269,5 +339,4 @@ async function main(){
   console.log('Notification sent!');
 }
 
-
-main().catch(e => { console.error(e); process.exit(1); });
+main().then(() => process.exit(0)).catch(e => { console.error(e); process.exit(1); });
