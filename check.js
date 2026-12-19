@@ -1,9 +1,51 @@
 const fs = require('fs');
 const NTFY = 'https://ntfy.sh';
 
-// Merged master list (Old 163 + New confirmed companies from 400_Metal_Rolling_and_Industry_Targets.xlsx)
+// Master list: Previous 191 + Germany / Austria / Netherlands plants
 const COMPANIES = [
-  // --- New confirmed companies from your 400-list ---
+  // --- Germany (New from file) ---
+  ["thyssenkrupp Steel Europe","https://www.thyssenkrupp-steel.com/en/company/locations/location-overview.html"],
+  ["thyssenkrupp Hohenlimburg","https://www.thyssenkrupp-steel.com/en/company/locations/location-overview.html"],
+  ["thyssenkrupp Rasselstein","https://www.thyssenkrupp-steel.com/en/company/locations/location-overview.html"],
+  ["ArcelorMittal Germany","https://germany.arcelormittal.com/"],
+  ["Salzgitter AG","https://www.salzgitter-ag.com/"],
+  ["HKM Hüttenwerke Krupp Mannesmann","https://www.hkm.de/"],
+  ["Georgsmarienhütte","https://www.gmh-gruppe.de/"],
+  ["Stahlwerk Thüringen","https://www.stahlwerk-thueringen.de/"],
+  ["Lech-Stahlwerke","https://www.lech-stahlwerke.de/"],
+  ["Badische Stahlwerke","https://www.bs-kehl.de/"],
+  ["ESF Elbe-Stahlwerke Feralpi","https://www.feralpi.de/"],
+  ["Brandenburger Elektrostahlwerk","https://www.b-e-stahl.de/"],
+  ["Dillinger Hüttenwerke","https://www.dillinger.de/"],
+  ["Saarstahl","https://www.saarstahl.com/"],
+  ["Buderus Edelstahl","https://www.buderus-steel.com/"],
+  ["Deutsche Edelstahlwerke (DEW)","https://www.dew-stahl.com/"],
+  ["VDM Metals","https://www.vdm-metals.com/"],
+  ["Benteler Steel","https://www.benteler.com/"],
+  ["Aluminium Norf (Alunorf)","https://www.alunorf.de/"],
+  ["Speira","https://www.speira.com/"],
+  ["TRIMET Aluminium","https://www.trimet.eu/en/trimet/locations"],
+  ["OETINGER Aluminium","https://www.oetinger.com/"],
+  ["Hydro Aluminium Recycling","https://www.hydro.com/"],
+  ["Knauf Interfer Aluminium","https://www.knauf-interfer.com/"],
+
+  // --- Austria (New from file) ---
+  ["voestalpine Stahl","https://www.voestalpine.com/"],
+  ["voestalpine Stahl Donawitz","https://www.voestalpine.com/"],
+  ["voestalpine BÖHLER Edelstahl","https://www.voestalpine.com/bohler-edelstahl/"],
+  ["Breitenfeld Edelstahl","https://www.breitenfeld.at/"],
+  ["AMAG Austria Metall","https://www.amag-al4u.com/"],
+  ["Hammerer Aluminium Industries (HAI)","https://www.hai-aluminium.com/"],
+  ["NEUMAN Aluminium","https://www.neuman.at/"],
+  ["Hydro Aluminium Nenzing","https://www.hydro.com/"],
+  ["Speedline Aluminium","https://www.speedlinealuminium.com/"],
+
+  // --- Netherlands (New from file) ---
+  ["Tata Steel Nederland","https://www.tatasteeleurope.com/"],
+  ["Knauf Interfer Benelux","https://www.knauf-interfer.com/"],
+  ["ArcelorMittal Projects","https://corporate.arcelormittal.com/"],
+
+  // --- Previous Global + GCC + Asia + Europe list ---
   ["Hadeed","https://hadeed.com.sa/"],
   ["Al Rajhi Steel","https://www.rajhisteel.com/"],
   ["Al Ittefaq Steel (ISPC)","https://www.ispc.com.sa/"],
@@ -40,7 +82,7 @@ const COMPANIES = [
   ["Sonasid","https://www.sonasid.ma/"],
   ["Maghreb Steel","https://www.maghrebsteel.ma/"],
   ["Riva Industries Morocco","https://rivaindustries.ma/"],
-  ["Hydro Aluminium","https://www.hydro.com/"],
+  ["Hydro Aluminium","https://www.hydro.com/en/careers/"],
   ["Norsk Stål","https://www.norsk-staal.no/"],
   ["Alcoa Norway","https://www.alcoa.com/global/en/careers"],
   ["Rana Gruber","https://www.ranagruber.no/"],
@@ -78,8 +120,6 @@ const COMPANIES = [
   ["Usiminas","https://www.usiminas.com/"],
   ["Sahaviriya Steel (SSI)","https://www.ssi-steel.com/"],
   ["Aperam","https://www.aperam.com/careers/"],
-  ["Jindal Shadeed (dup)","https://www.jindalshadeed.com/"],
-  ["SULB (dup)","https://www.sulb.com/"],
   ["Gerdau","https://careers.gerdau.com/"],
   ["CMC","https://www.cmc.com/en/careers"],
   ["CELSA Group","https://www.celsagroup.com/"],
@@ -90,7 +130,6 @@ const COMPANIES = [
   ["Erdemir","https://www.erdemir.com.tr/"],
   ["Tosyali Holding","https://www.tosyaliholding.com.tr/"],
   ["Kaptan Demir Çelik","https://www.kaptandc.com.tr/"],
-  ["Saarstahl","https://www.saarstahl.com/"],
   ["Siam Yamato Steel","https://www.siamsyamato.com/"],
   ["SMS group","https://www.sms-group.com/careers"],
   ["Primetals Technologies","https://www.primetals.com/careers/"],
@@ -100,7 +139,6 @@ const COMPANIES = [
   ["Tenova","https://tenova.com/careers"],
   ["Herkules","https://www.herkules-machinetools.com/"],
   ["Achenbach","https://www.achenbach.de/"],
-  ["Speira GmbH","https://www.speira.com/careers/"],
   ["Alro","https://www.alro.ro/en/careers"],
   ["Assan Alüminyum","https://www.assanaluminyum.com/en/careers"],
   ["Rio Tinto Aluminium","https://www.riotinto.com/en/careers"],
@@ -128,8 +166,6 @@ const COMPANIES = [
   ["Qarmet","https://www.qarmet.kz/en/careers"],
   ["Metinvest","https://www.metinvestholding.com/en/careers"],
   ["Salzgitter Flachstahl","https://www.salzgitter-ag.com/en/careers"],
-  ["HKM","https://www.hkm.de/en/careers"],
-  ["Dillinger Hüttenwerke","https://www.dillinger.de/careers"],
   ["Acciaierie d'Italia","https://www.acciaierieditalia.com/careers"],
   ["Liberty Steel","https://www.libertysteelgroup.com/careers"],
   ["British Steel","https://www.britishsteel.co.uk/careers"],
@@ -158,7 +194,6 @@ const COMPANIES = [
   ["Suez Steel","https://www.suezsteel.com/careers"],
   ["Egyptian Steel","https://www.egyptiansteel.com/careers"],
   ["El Marakby Steel","https://elmarakbysteel.com/careers"],
-  ["Al Ittefaq Steel (dup)","https://www.alittefaqsteel.com/careers"],
   ["Hamriyah Steel","https://www.hamriyahsteel.com/careers"],
   ["Mobarakeh Steel","https://www.msc.ir/en/careers"],
   ["Khouzestan Steel","https://www.ksc.ir/en/careers"],
@@ -173,12 +208,9 @@ const COMPANIES = [
   ["İDÇ","https://www.idc.com.tr/en/careers"],
   ["Ekinciler","https://www.ekinciler.com.tr/en/careers"],
   ["Somasteel","https://www.somasteel.ma/careers"],
-  ["Univers Acier (dup)","https://www.universacier.ma/"],
   ["Uzmetkombinat","https://www.uzmetkombinat.uz/careers"],
   ["Baku Steel","https://www.bakusteel.com/careers"],
   ["Mechel","https://www.mechel.com/careers"],
-  ["Badische Stahlwerke","https://www.bsw-badische-stahlwerke.de/careers"],
-  ["Lech-Stahlwerke","https://www.lech-stahlwerke.de/careers"],
   ["Peiner Träger","https://www.peinertraeger.de/careers"],
   ["Swiss Steel","https://www.swisssteel-group.com/careers"],
   ["Ovako","https://www.ovako.com/careers"],
@@ -202,19 +234,29 @@ const COMPANIES = [
   ["EJP Maschinen","https://www.ejp-maschinen.de/careers"]
 ];
 
-function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim(); }
 
 function isTargetRole(title, url) {
   const t = norm(title + ' ' + url);
   const bad = ['software','developer','sales','marketing','finance','hr ','legal','recruiter','electrician','civil engineer','chemical engineer'];
   if (bad.some(w => t.includes(w))) return false;
 
-  if (/(roll shop|rollshop|roll grinding|roll grinder|roll maintenance)/.test(t)) return true;
-  if (/(rolling mill|hot rolling|cold rolling|strip mill|plate mill|rebar rolling|wire rod|rolling operator|rolling engineer|mill operator|mill engineer|mill supervisor|mill manager)/.test(t)) return true;
-  if (/(process engineer|process engineering|prozessingenieur|ingenieur procede)/.test(t)) return true;
-  if (/(qc|quality control|quality assurance|quality engineer|inspector|metallurgist)/.test(t) && /(rolling|mill|steel|alumin|metal|strip|coil)/.test(t)) return true;
-  if (/(production engineer|production engineering|manufacturing engineer|plant engineer|produktionsingenieur|ingenieur production)/.test(t)) return true;
+  // Roll shop
+  if (/(roll shop|rollshop|roll grinding|roll grinder|roll maintenance|rollenwerkstatt|walzenwerkstatt)/.test(t)) return true;
+
+  // Rolling mill operations / engineering
+  if (/(rolling mill|hot rolling|cold rolling|strip mill|plate mill|rebar rolling|wire rod|rolling operator|rolling engineer|mill operator|mill engineer|mill supervisor|mill manager|walzwerk|walzstrasse|walzstraße|bandwalzwerk|walzgerüst)/.test(t)) return true;
+
+  // Process engineer
+  if (/(process engineer|process engineering|prozessingenieur|verfahrenstechniker|ingenieur procede|ingenieur procédés)/.test(t)) return true;
+
+  // QC / Quality
+  if (/(qc|quality control|quality assurance|quality engineer|inspector|metallurgist|qualitätsingenieur|qualitatsingenieur)/.test(t) && /(rolling|mill|steel|alumin|metal|strip|coil|walz|band)/.test(t)) return true;
+
+  // Production engineer
+  if (/(production engineer|production engineering|manufacturing engineer|plant engineer|produktionsingenieur|betriebsingenieur|ingenieur production)/.test(t)) return true;
   if (/production/.test(t) && /engineer/.test(t)) return true;
+
   return false;
 }
 
@@ -249,7 +291,7 @@ function findCareerLinks(html, base){
   const out = [];
   const re = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
-  const kw = /(career|jobs?|vacanc|openings?|opportunit|stellen|karriere|emploi|recrutement)/i;
+  const kw = /(career|jobs?|vacanc|openings?|opportunit|stellen|karriere|emploi|recrutement|beruf|laufbahn)/i;
   while ((m = re.exec(html))) {
     const href = m[1].trim();
     const text = m[2].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -297,7 +339,6 @@ async function main(){
 
       let jobs = extract(html, url);
 
-      // If nothing on homepage, follow up to 2 career links
       if (!jobs.length) {
         const subLinks = findCareerLinks(html, url);
         for (const sub of subLinks) {
